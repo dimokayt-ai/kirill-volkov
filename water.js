@@ -48,8 +48,11 @@ scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
  void main(){
  float x=v.x,t=phase,a=spin+.38*t;
  float p=x*7.5-a;
- float center=.495+.207*cos(3.55*x-.04)+.027*sin(9.*x-t)+.025*sin(p);
- float radius=.187+.044*sin(p-1.6)+.025*cos(13.*x-t)+.032*mobile;
+ // Advect narrow ripples faster than the broad rolling surface.
+ float flow=15.*x-2.15*t+.48*sin(p);
+ float ripple=sin(flow)+.38*sin(1.86*flow+.65*sin(p));
+ float center=.006*ripple+.495+.207*cos(3.55*x-.04)+.027*sin(9.*x-t)+.025*sin(p);
+ float radius=.006*cos(flow-.7)+.187+.044*sin(p-1.6)+.025*cos(13.*x-t)+.032*mobile;
  radius=min(radius,min(center,1.-center)-.005); float q=(v.y-center)/radius,r=abs(q);
  if(r>1.) discard;
  float z=sqrt(max(0.,1.-r*r));
@@ -68,10 +71,13 @@ scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
  float b=1.-r;
  c+=.32*beam(b-.18,.12)-(.38+.55*k)*beam(b-.096,.057)+.65*beam(b-.058,.025)-.43*beam(b-.031,.014)+.45*beam(b-.018,.009);
  c+=.24*beam(d+.31+.14*f,.075)*k;
- vec2 bend=(pt-v*size)*.46*z;
+ float stream=q-.32*sin(flow*.52)-.13*sin(flow+.8*q);
+ c+=.12*beam(stream,.105)-.065*beam(stream+.13,.16);
+ c+=.14*beam(b-.22-.046*sin(flow+q),.036)*(.5+.5*cos(flow*.73));
+ vec2 bend=(pt-v*size)*.46*z+vec2(1.3,2.4)*ripple*z;
  float ink=texture2D(letters,v+bend/size).a;
  float shine=smoothstep(.94,1.42,c);
- c=clamp(c,0.,1.)*(1.-ink*(.44-.23*shine));
+ c=clamp(c,0.,1.)*(1.-ink*(.55-.22*shine));
  float alpha=(.89+.10*r)*(1.-smoothstep(.986,1.,r));
  gl_FragColor=vec4(vec3(c,c,c+.006),alpha);
  }`
@@ -83,7 +89,7 @@ function draw(now){
  if(!visible||document.hidden)return
  const dt=Math.min(.04,(now-last)/1000);last=now
  if(!reduceMotion.matches&&!drag){
-  u.phase.value+=dt*.47
+  u.phase.value+=dt*.59
   angle+=speed*dt;speed*=Math.exp(-5*dt)
  }
  u.spin.value=angle

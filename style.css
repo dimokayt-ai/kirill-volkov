@@ -346,4 +346,4 @@ html.using-mouse #order :is(button,a[href],.choices label,.choices input){cursor
  .telegram-draft{padding-block:10px}
  #orderHelp,.order-note{margin-top:6px;line-height:1.25}
 }
-.water:focus:not(:focus-visible){outline:none}.water:focus-visible{outline:2px dashed #15151566}.water:not(.ready){opacity:.6}
+.water:focus{outline:none}.water:focus-visible:after{content:"↔";position:absolute;left:48%;top:48%;border-radius:50%;background:white;color:black;padding:5px 10px;border:2px solid currentColor}.water:not(.ready){opacity:.6}
