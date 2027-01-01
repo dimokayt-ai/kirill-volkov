@@ -28,7 +28,7 @@ function captureTitle(){
   range.setEnd(heading.firstChild,match.index+match[0].length)
   const rect=range.getBoundingClientRect()
   ctx.save()
-  ctx.translate(rect.left-area.left,rect.top+rect.height/2-area.top)
+  ctx.translate(rect.left-area.left,rect.top+rect.height/2-area.top+parseFloat(style.fontSize)*.08)
   ctx.scale(rect.width/ctx.measureText(match[0]).width,box.height/heading.offsetHeight)
   ctx.fillText(match[0],0,0)
   ctx.restore()
@@ -53,6 +53,8 @@ scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
  float ripple=sin(flow)+.38*sin(1.86*flow+.65*sin(p));
  float center=.006*ripple+.495+.207*cos(3.55*x-.04)+.027*sin(9.*x-t)+.025*sin(p);
  float radius=.006*cos(flow-.7)+.187+.044*sin(p-1.6)+.025*cos(13.*x-t)+.032*mobile;
+ float upper=.081*size.x/size.y+.015*sin(flow*.55)+.014*sin(p);
+ center=mix(center,upper+radius,(1.-mobile)*smoothstep(.42,.79,x)*.88);
  radius=min(radius,min(center,1.-center)-.005); float q=(v.y-center)/radius,r=abs(q);
  if(r>1.) discard;
  float z=sqrt(max(0.,1.-r*r));
@@ -130,4 +132,5 @@ el.onkeydown=e=>{
  e.preventDefault();speed=0;angle=step?angle+step*Math.PI/12:e.key==='Home'?0:359*Math.PI/180;wake()
 }
 })()
+
 
