@@ -346,3 +346,4 @@ html.using-mouse #order :is(button,a[href],.choices label,.choices input){cursor
  .telegram-draft{padding-block:10px}
  #orderHelp,.order-note{margin-top:6px;line-height:1.25}
 }
+.water:focus:not(:focus-visible){outline:none}.water:focus-visible{outline:2px dashed #15151566}.water:not(.ready){opacity:.6}

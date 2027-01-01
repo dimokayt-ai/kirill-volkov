@@ -6,11 +6,42 @@ try{renderer=new THREE.WebGLRenderer({canvas,alpha:true})}
 catch{el.removeAttribute('tabindex');el.removeAttribute('role');el.style.cursor='auto';return}
 const scene=new THREE.Scene(),camera=new THREE.Camera()
 const u={size:{value:new THREE.Vector2()},phase:{value:0},spin:{value:0},mobile:{value:0}}
+// Cache only the lettering. The shader bends the mask as the glass moves.
+const heading=document.querySelector('.hero h1')
+const mask=document.createElement('canvas'),ctx=mask.getContext('2d')
+const letters=new THREE.CanvasTexture(mask)
+letters.flipY=false
+letters.generateMipmaps=false
+letters.minFilter=THREE.LinearFilter
+u.letters={value:letters}
+function captureTitle(){
+ const style=getComputedStyle(heading),box=heading.getBoundingClientRect(),area=el.getBoundingClientRect()
+ const scale=canvas.width/area.width
+ mask.width=canvas.width;mask.height=canvas.height
+ ctx.scale(scale,canvas.height/area.height)
+ ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily
+ ctx.letterSpacing=style.letterSpacing
+ ctx.textBaseline='middle'
+ const range=document.createRange()
+ for(const match of heading.textContent.matchAll(/\S+/g)){
+  range.setStart(heading.firstChild,match.index)
+  range.setEnd(heading.firstChild,match.index+match[0].length)
+  const rect=range.getBoundingClientRect()
+  ctx.save()
+  ctx.translate(rect.left-area.left,rect.top+rect.height/2-area.top)
+  ctx.scale(rect.width/ctx.measureText(match[0]).width,box.height/heading.offsetHeight)
+  ctx.fillText(match[0],0,0)
+  ctx.restore()
+ }
+ letters.needsUpdate=true
+ wake()
+}
 scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
  uniforms:u,transparent:true,
  vertexShader:'varying vec2 v;void main(){v=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}',
  fragmentShader:`
  varying vec2 v;
+ uniform sampler2D letters;
  uniform vec2 size;
  uniform float phase,spin,mobile;
  float beam(float d,float w){return exp(-d*d/(w*w));}
@@ -37,7 +68,11 @@ scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
  float b=1.-r;
  c+=.32*beam(b-.18,.12)-(.38+.55*k)*beam(b-.096,.057)+.65*beam(b-.058,.025)-.43*beam(b-.031,.014)+.45*beam(b-.018,.009);
  c+=.24*beam(d+.31+.14*f,.075)*k;
- float alpha=(.86+.14*r)*(1.-smoothstep(.986,1.,r));
+ vec2 bend=(pt-v*size)*.46*z;
+ float ink=texture2D(letters,v+bend/size).a;
+ float shine=smoothstep(.94,1.42,c);
+ c=clamp(c,0.,1.)*(1.-ink*(.44-.23*shine));
+ float alpha=(.89+.10*r)*(1.-smoothstep(.986,1.,r));
  gl_FragColor=vec4(vec3(c,c,c+.006),alpha);
  }`
 })))
@@ -62,8 +97,9 @@ new ResizeObserver(()=>{
  let w=el.clientWidth,h=el.clientHeight
  let scale=Math.min(devicePixelRatio,1.75,Math.sqrt(1500000/(w*h)))
  renderer.setSize(w*scale,h*scale,false)
- u.size.value.set(w,h);u.mobile.value=+(innerWidth<=760);wake()
+ u.size.value.set(w,h);u.mobile.value=+(innerWidth<=760);captureTitle()
 }).observe(el)
+document.fonts.ready.then(captureTitle)
 new IntersectionObserver(([e])=>{visible=e.isIntersecting;wake()}).observe(el)
 document.addEventListener('visibilitychange',wake)
 reduceMotion.addEventListener('change',()=>{speed=0;wake()})
