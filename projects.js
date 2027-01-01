@@ -221,7 +221,7 @@ const projects=[
   "Центр красоты",
   "beauty",
   "https://dimokayt-ai.github.io/relax-omutninsk/",
-  "img/relax-omutninsk.webp"
+  "img/relax-omutninsk.webp?v=9bb386f"
  ],
  [
   "Изумруд & Вальтера",
